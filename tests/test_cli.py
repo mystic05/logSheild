@@ -124,3 +124,12 @@ def test_redacts_database_connection_credentials():
     assert "[REDACTED_DB_CREDENTIALS]" in cleaned
     assert "db.example.com:5432/app" in cleaned
     assert findings["DB_CREDENTIALS"] == 1
+
+def test_redacts_aws_access_key():
+    text = "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE"
+
+    cleaned, findings = redact(text)
+
+    assert "AKIAIOSFODNN7EXAMPLE" not in cleaned
+    assert "[REDACTED_AWS_ACCESS_KEY]" in cleaned
+    assert findings["AWS_ACCESS_KEY"] == 1
