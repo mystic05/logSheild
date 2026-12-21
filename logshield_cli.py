@@ -11,13 +11,15 @@ PATTERNS = [
             r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
         ),
     ),
+   
     (
         "SECRET",
         re.compile(
             r"""(?i)\b(api[_-]?key|access[_-]?token|password|client[_-]?secret)"""
-            r"""(\s*[:=]\s*)(["']?)[A-Za-z0-9._~+/=-]{6,}"""
+            r"""(["']?\s*[:=]\s*["']?)[A-Za-z0-9._~+/=-]{6,}(["']?)"""
         ),
     ),
+
     (
         "BEARER_TOKEN",
         re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}"),
