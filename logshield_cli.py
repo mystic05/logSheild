@@ -5,12 +5,12 @@ import sys
 from pathlib import Path
 
 PATTERNS = [
-                (
+                    (
         "PRIVATE_KEY",
         re.compile(
-            r"-----BEGIN (?:[A-Z ]* )?PRIVATE KEY-----"
+            r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----"
             r".*?"
-            r"-----END (?:[A-Z ]* )?PRIVATE KEY-----",
+            r"-----END (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----",
             re.DOTALL,
         ),
     ),
