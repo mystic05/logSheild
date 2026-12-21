@@ -1,76 +1,90 @@
+LogShield 🛡️
 
-# LogShield 🛡️
+A lightweight Python tool for redacting sensitive information from application logs.
 
-**Protect sensitive information before sharing developer logs.**
+LogShield helps developers reduce accidental exposure of common sensitive values, such as email addresses, passwords, API keys, and bearer tokens.
 
-LogShield is an open-source API that detects and redacts common sensitive values from text, including email addresses, API-key assignments, bearer tokens, and IP addresses.
+«Important: LogShield uses pattern-based detection. It may miss secrets or redact harmless text. Always review sanitized output before sharing it.»
 
-## ✨ Features
+Features
 
-- Simple REST API
-- Automatic redaction of common sensitive patterns
-- JSON responses with detection counts
-- Python and FastAPI
-- Open-source under the MIT License
+- Redacts common email addresses.
+- Detects common secret assignments and bearer tokens.
+- Provides a command-line interface (CLI).
+- Includes a FastAPI-based HTTP API.
+- Runs automated tests through GitHub Actions.
+- Open source under the MIT License.
 
-## 🚀 API Endpoints
+Requirements
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/` | Project information |
-| GET | `/health` | Health check |
-| POST | `/v1/redact` | Redact sensitive text |
+- Python 3.10 or newer
+- pip
 
-## 📦 Run Locally
+Installation
+
+Clone the repository:
+
+git clone https://github.com/mystic05/logSheild.git
+cd logSheild
 
 Install dependencies:
 
-```bash
 pip install -r requirements.txt
-```
 
-Start the API:
+Command-line usage
 
-```bash
+Sanitize a log file:
+
+python logshield_cli.py application.log
+
+Save sanitized output to a separate file:
+
+python logshield_cli.py application.log -o sanitized.log
+
+Read logs from standard input:
+
+cat application.log | python logshield_cli.py
+
+The tool writes redaction counts and a warning to standard error. Keep the original log secure and review the sanitized output.
+
+Run the API
+
+Start the development server:
+
 uvicorn app:app --reload
-```
 
-Open `http://127.0.0.1:8000/docs` to test the API.
+Open the interactive API documentation at:
 
-## 🧪 Example
+http://127.0.0.1:8000/docs
 
-Request:
+Health endpoint:
 
-```json
-{
-  "text": "Contact alice@example.com"
-}
-```
+http://127.0.0.1:8000/health
 
-Example response:
+Redaction endpoint:
 
-```json
-{
-  "redacted_text": "Contact [REDACTED_EMAIL]",
-  "findings": {
-    "EMAIL": 1
-  },
-  "warning": "Detection is heuristic and may miss secrets. Review output before sharing."
-}
-```
+"POST /v1/redact"
 
-## ⚠️ Security Notice
+Use the interactive API documentation to inspect the request format and try the endpoint.
 
-LogShield uses basic pattern matching. It can miss secrets and may redact ordinary text accidentally.
+Run tests
 
-Do not rely on it as your only security control. Review the output before sharing sensitive logs.
+pytest -v
 
-## 🤝 Contributions
+GitHub Actions automatically runs the test suite when changes trigger the configured workflow.
 
-Contributions, bug reports, and suggestions are welcome.
+Security limitations
 
-Please use synthetic examples in issues. Never publish real credentials or private production logs.
+- Pattern matching cannot detect every secret format.
+- Sanitization can produce false positives and false negatives.
+- Avoid sending confidential logs to untrusted services.
+- Review sanitized output before publishing or sharing it.
+- LogShield is not a replacement for secret-management systems or security reviews.
 
-## 📄 License
+Contributing
 
-MIT
+Contributions, bug reports, and suggestions are welcome. Please include tests for new detection patterns and report security issues responsibly.
+
+License
+
+LogShield is distributed under the MIT License. See "LICENSE" (LICENSE).
