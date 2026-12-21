@@ -89,3 +89,24 @@ def test_cli_reads_file_and_writes_sanitized_output(tmp_path):
     assert "abcDEF123456" not in cleaned
     assert "[REDACTED_EMAIL]" in cleaned
     assert "[REDACTED_SECRET]" in cleaned
+
+
+def test_redacts_json_log_and_preserves_json_structure():
+    import json
+
+    original = {
+        "level": "error",
+        "email": "alice@example.com",
+        "api_key": "AbCdEf123456",
+    }
+
+    text = json.dumps(original)
+    cleaned, findings = redact(text)
+    result = json.loads(cleaned)
+
+    assert result["level"] == "error"
+    assert result["email"] == "[REDACTED_EMAIL]"
+    assert result["api_key"] == "[REDACTED_SECRET]"
+    assert findings["EMAIL"] == 1
+    assert findings["SECRET"] == 1
+
