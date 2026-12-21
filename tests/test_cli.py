@@ -142,3 +142,16 @@ def test_redacts_github_token():
     assert "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij" not in cleaned
     assert "[REDACTED_GITHUB_TOKEN]" in cleaned
     assert findings["GITHUB_TOKEN"] == 1
+
+def test_redacts_private_key_material():
+    text = (
+        "-----BEGIN PRIVATE KEY-----\n"
+        "FAKE_PRIVATE_KEY_CONTENT\n"
+        "-----END PRIVATE KEY-----"
+    )
+
+    cleaned, findings = redact(text)
+
+    assert "FAKE_PRIVATE_KEY_CONTENT" not in cleaned
+    assert "[REDACTED_PRIVATE_KEY]" in cleaned
+    assert findings["PRIVATE_KEY"] == 1
