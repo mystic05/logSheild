@@ -5,6 +5,10 @@ import sys
 from pathlib import Path
 
 PATTERNS = [
+        (
+        "AWS_ACCESS_KEY",
+        re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    ),
     
     (
         "DB_CREDENTIALS",
@@ -43,6 +47,8 @@ def redact(text):
 
     for category, pattern in PATTERNS:
         def replace(match, category=category):
+                        if category == "AWS_ACCESS_KEY":
+                return "[REDACTED_AWS_ACCESS_KEY]"
             
             if category == "DB_CREDENTIALS":
                 return match.group(0).split("://", 1)[0] + "://[REDACTED_DB_CREDENTIALS]@"
