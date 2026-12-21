@@ -39,3 +39,22 @@ def test_keeps_ordinary_text():
 
     assert cleaned == original
     assert findings == {}
+def test_redacts_multiple_sensitive_values():
+    text = "Email alice@example.com password=abcDEF123456"
+
+    cleaned, findings = redact(text)
+
+    assert "alice@example.com" not in cleaned
+    assert "abcDEF123456" not in cleaned
+    assert findings["EMAIL"] == 1
+    assert findings["SECRET"] == 1
+
+
+def test_redacts_uppercase_api_key():
+    text = "API_KEY=AbCdEf123456"
+
+    cleaned, findings = redact(text)
+
+    assert "AbCdEf123456" not in cleaned
+    assert "[REDACTED_SECRET]" in cleaned
+    assert findings["SECRET"] == 1
