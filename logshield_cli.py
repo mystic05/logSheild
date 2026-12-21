@@ -16,9 +16,10 @@ PATTERNS = [
         "SECRET",
         re.compile(
             r"""(?i)\b(api[_-]?key|access[_-]?token|password|client[_-]?secret)"""
-            r"""(["']?\s*[:=]\s*["']?)[A-Za-z0-9._~+/=-]{6,}(["']?)"""
+            r"""(["']?\s*[:=]\s*)(["']?)[A-Za-z0-9._~+/=-]{6,}(["']?)"""
         ),
     ),
+
 
     (
         "BEARER_TOKEN",
@@ -33,14 +34,16 @@ def redact(text):
 
     for category, pattern in PATTERNS:
         def replace(match, category=category):
+            
             if category == "SECRET":
-                # Preserve the key and separator; redact only the value.
                 return (
                     match.group(1)
                     + match.group(2)
                     + match.group(3)
                     + f"[REDACTED_{category}]"
+                    + match.group(4)
                 )
+
 
             if category == "BEARER_TOKEN":
                 return "Bearer [REDACTED_BEARER_TOKEN]"
