@@ -56,6 +56,7 @@ These examples use fake credentials.
 Clone the repository:
 
 git clone https://github.com/mystic05/logSheild.git
+
 cd logSheild
 
 Install dependencies:
