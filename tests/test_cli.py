@@ -110,3 +110,17 @@ def test_redacts_json_log_and_preserves_json_structure():
     assert findings["EMAIL"] == 1
     assert findings["SECRET"] == 1
 
+
+def test_redacts_database_connection_credentials():
+    text = (
+        "Database: "
+        "postgresql://dbuser:SecretPass123@db.example.com:5432/app"
+    )
+
+    cleaned, findings = redact(text)
+
+    assert "SecretPass123" not in cleaned
+    assert "dbuser" not in cleaned
+    assert "[REDACTED_DB_CREDENTIALS]" in cleaned
+    assert "db.example.com:5432/app" in cleaned
+    assert findings["DB_CREDENTIALS"] == 1
