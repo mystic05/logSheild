@@ -25,18 +25,33 @@ PATTERNS = [
 ]
 
 
+
 def redact(text):
     findings = {}
 
     for category, pattern in PATTERNS:
-        text, count = pattern.subn(
-            lambda match: f"[REDACTED_{category}]",
-            text,
-        )
+        def replace(match, category=category):
+            if category == "SECRET":
+                # Preserve the key and separator; redact only the value.
+                return (
+                    match.group(1)
+                    + match.group(2)
+                    + match.group(3)
+                    + f"[REDACTED_{category}]"
+                )
+
+            if category == "BEARER_TOKEN":
+                return "Bearer [REDACTED_BEARER_TOKEN]"
+
+            return f"[REDACTED_{category}]"
+
+        text, count = pattern.subn(replace, text)
+
         if count:
             findings[category] = count
 
     return text, findings
+
 
 
 def main():
