@@ -133,3 +133,12 @@ def test_redacts_aws_access_key():
     assert "AKIAIOSFODNN7EXAMPLE" not in cleaned
     assert "[REDACTED_AWS_ACCESS_KEY]" in cleaned
     assert findings["AWS_ACCESS_KEY"] == 1
+
+def test_redacts_github_token():
+    text = "GITHUB_TOKEN=ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij"
+
+    cleaned, findings = redact(text)
+
+    assert "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij" not in cleaned
+    assert "[REDACTED_GITHUB_TOKEN]" in cleaned
+    assert findings["GITHUB_TOKEN"] == 1
