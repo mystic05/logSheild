@@ -1,0 +1,41 @@
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from logshield_cli import redact
+
+
+def test_redacts_email():
+    cleaned, findings = redact("Contact alice@example.com")
+
+    assert "alice@example.com" not in cleaned
+    assert "[REDACTED_EMAIL]" in cleaned
+    assert findings["EMAIL"] == 1
+
+
+def test_redacts_password():
+    cleaned, findings = redact("password=abcDEF123456")
+
+    assert "abcDEF123456" not in cleaned
+    assert "[REDACTED_SECRET]" in cleaned
+    assert findings["SECRET"] == 1
+
+
+def test_redacts_bearer_token():
+    cleaned, findings = redact(
+        "Authorization: Bearer abcdefgh12345678"
+    )
+
+    assert "abcdefgh12345678" not in cleaned
+    assert "[REDACTED_BEARER_TOKEN]" in cleaned
+    assert findings["BEARER_TOKEN"] == 1
+
+
+def test_keeps_ordinary_text():
+    original = "The server started successfully."
+    cleaned, findings = redact(original)
+
+    assert cleaned == original
+    assert findings == {}
