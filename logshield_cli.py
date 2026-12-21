@@ -47,7 +47,7 @@ def redact(text):
 
     for category, pattern in PATTERNS:
         def replace(match, category=category):
-                        if category == "AWS_ACCESS_KEY":
+            if category == "AWS_ACCESS_KEY":
                 return "[REDACTED_AWS_ACCESS_KEY]"
             
             if category == "DB_CREDENTIALS":
