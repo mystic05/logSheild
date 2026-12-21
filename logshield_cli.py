@@ -5,6 +5,10 @@ import sys
 from pathlib import Path
 
 PATTERNS = [
+            (
+        "GITHUB_TOKEN",
+        re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    ),
         (
         "AWS_ACCESS_KEY",
         re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
@@ -47,6 +51,8 @@ def redact(text):
 
     for category, pattern in PATTERNS:
         def replace(match, category=category):
+            if category == "GITHUB_TOKEN":
+                return "[REDACTED_GITHUB_TOKEN]"
             if category == "AWS_ACCESS_KEY":
                 return "[REDACTED_AWS_ACCESS_KEY]"
             
