@@ -155,3 +155,20 @@ def test_redacts_private_key_material():
     assert "FAKE_PRIVATE_KEY_CONTENT" not in cleaned
     assert "[REDACTED_PRIVATE_KEY]" in cleaned
     assert findings["PRIVATE_KEY"] == 1
+
+def test_redacts_private_key_and_email_together():
+    text = (
+        "Contact admin@example.com\n"
+        "-----BEGIN PRIVATE KEY-----\n"
+        "FAKE_PRIVATE_KEY_CONTENT\n"
+        "-----END PRIVATE KEY-----"
+    )
+
+    cleaned, findings = redact(text)
+
+    assert "admin@example.com" not in cleaned
+    assert "FAKE_PRIVATE_KEY_CONTENT" not in cleaned
+    assert "[REDACTED_PRIVATE_KEY]" in cleaned
+    assert "[REDACTED_EMAIL]" in cleaned
+    assert findings["PRIVATE_KEY"] == 1
+    assert findings["EMAIL"] == 1
