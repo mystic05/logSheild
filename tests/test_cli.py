@@ -172,3 +172,22 @@ def test_redacts_private_key_and_email_together():
     assert "[REDACTED_EMAIL]" in cleaned
     assert findings["PRIVATE_KEY"] == 1
     assert findings["EMAIL"] == 1
+
+def test_redacts_multiple_private_keys():
+    text = (
+        "First:\n"
+        "-----BEGIN PRIVATE KEY-----\n"
+        "FAKE_KEY_ONE\n"
+        "-----END PRIVATE KEY-----\n"
+        "Second:\n"
+        "-----BEGIN PRIVATE KEY-----\n"
+        "FAKE_KEY_TWO\n"
+        "-----END PRIVATE KEY-----"
+    )
+
+    cleaned, findings = redact(text)
+
+    assert "FAKE_KEY_ONE" not in cleaned
+    assert "FAKE_KEY_TWO" not in cleaned
+    assert cleaned.count("[REDACTED_PRIVATE_KEY]") == 2
+    assert findings["PRIVATE_KEY"] == 2
