@@ -1,5 +1,6 @@
 
 import sys
+import subprocess 
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -58,3 +59,33 @@ def test_redacts_uppercase_api_key():
     assert "AbCdEf123456" not in cleaned
     assert "[REDACTED_SECRET]" in cleaned
     assert findings["SECRET"] == 1
+
+def test_cli_reads_file_and_writes_sanitized_output(tmp_path):
+    source = tmp_path / "application.log"
+    output = tmp_path / "sanitized.log"
+
+    source.write_text(
+        "Contact alice@example.com password=abcDEF123456",
+        encoding="utf-8",
+    )
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(Path(__file__).resolve().parents[1] / "logshield_cli.py"),
+            str(source),
+            "-o",
+            str(output),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0
+
+    cleaned = output.read_text(encoding="utf-8")
+    assert "alice@example.com" not in cleaned
+    assert "abcDEF123456" not in cleaned
+    assert "[REDACTED_EMAIL]" in cleaned
+    assert "[REDACTED_SECRET]" in cleaned
