@@ -2,6 +2,8 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
+from fastapi import UploadFile, File, HTTPException
+from pathlib import Path
 
 from logshield_cli import redact as redact_text
 
@@ -93,6 +95,31 @@ a { color: #55d6a4; }
     Paste application logs below. LogShield detects supported sensitive
     patterns and replaces matching values. Review the result before sharing.
   </p>
+
+  
+<section class="panel">
+  <label for="logFile">Upload a log file</label>
+  <input
+    id="logFile"
+    type="file"
+    accept=".log,.txt,.json"
+  >
+  <div class="actions">
+    <button class="primary" id="uploadBtn">
+      Upload and redact
+    </button>
+  </div>
+  <p class="status" id="uploadStatus" role="status">
+    Accepted formats: .log, .txt, .json. Maximum size: 1 MB.
+  </p>
+  <button
+    class="secondary"
+    id="downloadBtn"
+    hidden
+  >
+    Download sanitized file
+  </button>
+</section>
 
   <section class="panel">
     <label for="source">Input logs</label>
@@ -202,6 +229,92 @@ document.getElementById("copy").addEventListener("click", async () => {
     status.textContent = "Copy unavailable. Select and copy the output manually.";
   }
 });
+
+const logFile = document.getElementById("logFile");
+const uploadBtn = document.getElementById("uploadBtn");
+const uploadStatus = document.getElementById("uploadStatus");
+const downloadBtn = document.getElementById("downloadBtn");
+
+let sanitizedFile = "";
+let sanitizedFilename = "sanitized.log";
+
+uploadBtn.addEventListener("click", async () => {
+  const file = logFile.files[0];
+
+  if (!file) {
+    uploadStatus.textContent = "Choose a file first.";
+    return;
+  }
+
+  const allowed = [".log", ".txt", ".json"];
+  const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+
+  if (!allowed.includes(ext)) {
+    uploadStatus.textContent = "Choose a .log, .txt, or .json file.";
+    return;
+  }
+
+  if (file.size > 1_000_000) {
+    uploadStatus.textContent = "Maximum file size is 1 MB.";
+    return;
+  }
+
+  uploadBtn.disabled = true;
+  downloadBtn.hidden = true;
+  uploadStatus.textContent = "Uploading and redacting…";
+
+  try {
+    const form = new FormData();
+    form.append("file", file);
+
+    const response = await fetch("/v1/redact-file", {
+      method: "POST",
+      body: form
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Upload failed.");
+    }
+
+    sanitizedFile = data.redacted_text;
+    sanitizedFilename =
+      file.name.replace(/\.[^.]+$/, "") + ".sanitized" + ext;
+
+    output.textContent = sanitizedFile;
+
+    const entries = Object.entries(data.findings || {});
+    counts.textContent = entries.length
+      ? "Redactions: " + entries.map(
+          ([name, count]) => `${name}: ${count}`
+        ).join(" · ")
+      : "No supported sensitive patterns detected.";
+
+    result.style.display = "block";
+    uploadStatus.textContent = data.warning;
+    downloadBtn.hidden = false;
+  } catch (error) {
+    uploadStatus.textContent = "Error: " + error.message;
+  } finally {
+    uploadBtn.disabled = false;
+  }
+});
+
+downloadBtn.addEventListener("click", () => {
+  const blob = new Blob([sanitizedFile], {
+    type: "text/plain;charset=utf-8"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = sanitizedFilename;
+  link.click();
+
+  URL.revokeObjectURL(url);
+});
+
 </script>
 </body>
 </html>
@@ -230,3 +343,44 @@ def redact(request: RedactRequest):
             "Review output before sharing."
         ),
     }
+
+
+@app.post("/v1/redact-file")
+async def redact_file(file: UploadFile = File(...)):
+    allowed_extensions = {".log", ".txt", ".json"}
+    filename = Path(file.filename or "").name
+
+    if Path(filename).suffix.lower() not in allowed_extensions:
+        raise HTTPException(
+            status_code=400,
+            detail="Only .log, .txt, and .json files are supported."
+        )
+
+    content = await file.read(1_000_001)
+
+    if len(content) > 1_000_000:
+        raise HTTPException(
+            status_code=413,
+            detail="File exceeds the 1 MB limit."
+        )
+
+    try:
+        original_text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=400,
+            detail="File must contain valid UTF-8 text."
+        )
+
+    cleaned, findings = redact_text(original_text)
+
+    return {
+        "filename": filename,
+        "redacted_text": cleaned,
+        "findings": findings,
+        "warning": (
+            "Detection is heuristic and may miss secrets. "
+            "Review output before sharing."
+        ),
+    }
+
