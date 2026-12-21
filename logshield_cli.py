@@ -5,6 +5,15 @@ import sys
 from pathlib import Path
 
 PATTERNS = [
+    
+    (
+        "DB_CREDENTIALS",
+        re.compile(
+            r"(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis)://"
+            r"[^:/@\s]+:[^@/\s]+@"
+        ),
+    ),
+
     (
         "EMAIL",
         re.compile(
@@ -34,6 +43,10 @@ def redact(text):
 
     for category, pattern in PATTERNS:
         def replace(match, category=category):
+            
+            if category == "DB_CREDENTIALS":
+                return match.group(0).split("://", 1)[0] + "://[REDACTED_DB_CREDENTIALS]@"
+
             
             if category == "SECRET":
                 return (
